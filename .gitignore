@@ -14,15 +14,13 @@ zsh/.zshrc.local
 
 # No longer used
 herdr/
+jj/
 zellij/
 
 # System-managed agent skills
 agents/skills/.system/
 
 # atuin runtime lives in ~/.local/share/atuin and ~/.atuin/logs
-
-# jj per-repository runtime state
-jj/repos/
 
 # Machine-local WezTerm resurrection identity
 wezterm/resurrect.agekey

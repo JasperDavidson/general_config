@@ -15,7 +15,7 @@ usage() {
 Usage: ./install.sh [--no-brew] [--dry-run]
 
 Sets up:
-  - XDG config links: agents, atuin, cf-include, clangd, gh, ghostty, git, jj, nvim, starship, wezterm
+  - XDG config links: agents, atuin, cf-include, clangd, gh, ghostty, git, nvim, starship, wezterm
   - AeroSpace config via ~/.aerospace.toml
   - zsh ZDOTDIR bootstrap via ~/.zshenv
   - shared agent config for Codex and OMP
@@ -135,7 +135,6 @@ install_brew_packages() {
   local formulae=(
     git
     gh
-    jj
     can1357/tap/omp
     neovim
     starship
@@ -262,7 +261,7 @@ install_config_links() {
   run mkdir -p "$CONFIG_HOME"
 
   local item
-  for item in agents atuin cf-include clangd gh ghostty git jj nvim starship.toml wezterm; do
+  for item in agents atuin cf-include clangd gh ghostty git nvim starship.toml wezterm; do
     link_path "$REPO_DIR/$item" "$CONFIG_HOME/$item"
   done
 
