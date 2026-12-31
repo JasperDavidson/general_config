@@ -39,6 +39,7 @@ require("which-key").setup({
 	spec = {
 		{ "<leader>s", group = "[S]earch" },
 		{ "<leader>t", group = "[T]oggle" },
+		{ "<leader>v", group = "[V]erilog (slang)" },
 		{ "<leader>h", group = "Git [H]unk", mode = { "n", "v" } },
 	},
 })
