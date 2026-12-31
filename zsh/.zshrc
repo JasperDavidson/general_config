@@ -131,3 +131,4 @@ unset _cache
 
 # ---------- Local overrides (not committed) ----------
 [[ -f "${ZDOTDIR}/.zshrc.local" ]] && source "${ZDOTDIR}/.zshrc.local"
+

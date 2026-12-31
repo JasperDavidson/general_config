@@ -1,11 +1,9 @@
 # --- Core Shell ---
 command = /bin/zsh
 
-# --- Neutral Transparency & Blur / Theming ---
-# background = #0d0d0d
-#background-opacity = 0.85
-#background-blur = true
-theme = Kanso Zen
+# --- Opaque Cendre palette ---
+background-opacity = 1
+theme = cendre
 
 # --- Window Layout ---
 window-padding-x = 14
@@ -13,8 +11,15 @@ window-padding-y = 14
 macos-titlebar-style = tabs
 
 # --- Typography ---
-font-family = "JetBrainsMono Nerd Font"
+font-family = "JetBrainsMono Nerd Font Mono"
+font-style = Medium
 font-size = 14
+font-thicken = true
+font-thicken-strength = 0
+# Disable ligatures so operators like <= render literally (not as ≤)
+font-feature = -calt
+font-feature = -liga
+font-feature = -dlig
 
 # --- SSH ---
 shell-integration-features = ssh-env

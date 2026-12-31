@@ -1,6 +1,4 @@
 onboarding = false
-new_cwd = "~"
-prompt_new_tab_name = false
 
 [session]
 resume_agents_on_restore = true
@@ -18,8 +16,8 @@ focus_pane_right = "alt+l"
 cycle_pane_next = "alt+backtick"
 cycle_pane_previous = "alt+shift+backtick"
 
-# Tab switching — Alt+1-9 (matches tmux-tilish window switching)
-switch_tab = "alt+1..9"
+# Tab switching — Ctrl+1-9
+switch_tab = "ctrl+1..9"
 
 # Tab navigation — prefix+[/]
 previous_tab = "prefix+["
@@ -80,12 +78,15 @@ command = """bash -lc 'branch=$(git branch -a --format "%(refname:short)" | sed 
 
 [ui]
 show_agent_labels_on_pane_borders = true
-agent_panel_scope = "all"
 
-agent_panel_sort = "priority"
+agent_panel_sort = "spaces"
 [ui.toast]
 delivery = "terminal"
 
 [theme]
 name = "catppuccin"
 auto_switch = false
+
+
+[theme.custom]
+panel_bg = "transparent"

@@ -15,12 +15,13 @@ usage() {
 Usage: ./install.sh [--no-brew] [--dry-run]
 
 Sets up:
-  - XDG config links: agents, atuin, cf-include, clangd, gh, ghostty, git, herdr, jj, nvim, starship
+  - XDG config links: agents, atuin, cf-include, clangd, gh, ghostty, git, herdr, jj, nvim, starship, wezterm
   - AeroSpace config via ~/.aerospace.toml
   - zsh ZDOTDIR bootstrap via ~/.zshenv
-  - shared agent config for Claude, Codex, and OMP
+  - shared agent config for Codex and OMP
   - Atuin AI permission file
   - Homebrew CLI and app dependencies on macOS unless --no-brew is passed
+  - Cursor extensions, theme, skills, formatters, Vim mappings, and terminal font when Cursor is installed
 
 Existing non-matching files are moved to ~/.local/state/general_config/backups/<timestamp>/.
 EOF
@@ -142,6 +143,7 @@ install_brew_packages() {
     zoxide
     fzf
     atuin
+    age
     eza
     bat
     fd
@@ -153,7 +155,6 @@ install_brew_packages() {
     rust-analyzer
     lua-language-server
     pyright
-    typos-lsp
     stylua
     ruff
     tectonic
@@ -170,7 +171,6 @@ install_brew_packages() {
 
   local casks=(
     nikitabobko/tap/aerospace
-    font-jetbrains-mono-nerd-font
     ghostty
     skim
   )
@@ -183,6 +183,47 @@ install_brew_packages() {
   done
 }
 
+find_cursor_cli() {
+  if command -v cursor >/dev/null 2>&1; then
+    command -v cursor
+    return 0
+  fi
+  if [[ "$(uname -s)" == "Darwin" ]] && [[ -x /Applications/Cursor.app/Contents/Resources/app/bin/cursor ]]; then
+    printf '%s\n' /Applications/Cursor.app/Contents/Resources/app/bin/cursor
+    return 0
+  fi
+  return 1
+}
+
+install_cursor() {
+  local cursor_cli
+  if ! cursor_cli="$(find_cursor_cli)"; then
+    log "Cursor is not installed; skipping Cursor customization"
+    return 0
+  fi
+
+  log "Configuring Cursor"
+  if [[ "$INSTALL_BREW" -eq 1 ]] && [[ "$(uname -s)" == "Darwin" ]] && command -v brew >/dev/null 2>&1; then
+    if ! brew list --cask font-jetbrains-mono-nerd-font >/dev/null 2>&1; then
+      run brew install --cask font-jetbrains-mono-nerd-font
+    fi
+  fi
+
+  local args=(
+    python3
+    "$REPO_DIR/cursor/install.py"
+    --cursor-cli "$cursor_cli"
+    --backup-dir "$BACKUP_DIR"
+  )
+  if [[ "$DRY_RUN" -eq 1 ]]; then
+    args+=(--dry-run)
+  fi
+  "${args[@]}"
+  if [[ -d "$BACKUP_DIR" ]]; then
+    MADE_BACKUP=1
+  fi
+}
+
 install_zinit() {
   local zinit_home="${XDG_DATA_HOME:-$HOME/.local/share}/zinit/zinit.git"
   if [[ ! -d "$zinit_home" ]]; then
@@ -192,12 +233,37 @@ install_zinit() {
   fi
 }
 
+install_wezterm_resurrection() {
+  local data_home="${XDG_DATA_HOME:-$HOME/.local/share}"
+  local plugin_dir="$data_home/wezterm/resurrect.wezterm"
+  local identity="$CONFIG_HOME/wezterm/resurrect.agekey"
+  local plugin_commit="a6ef58bdf3946f5c3b6e0a191b32ec1cdb97cef9"
+
+  if [[ ! -d "$plugin_dir/.git" ]]; then
+    log "Installing pinned WezTerm resurrection plugin"
+    run mkdir -p "$(dirname "$plugin_dir")"
+    run git clone https://github.com/xRyul/resurrect.wezterm.git "$plugin_dir"
+    run git -C "$plugin_dir" checkout "$plugin_commit"
+  fi
+
+  if [[ ! -f "$identity" ]]; then
+    if ! command -v age-keygen >/dev/null 2>&1; then
+      log "age-keygen is unavailable; skipping WezTerm resurrection identity"
+      return 0
+    fi
+    log "Generating WezTerm resurrection identity"
+    run mkdir -p "$(dirname "$identity")"
+    run age-keygen -o "$identity"
+    run chmod 600 "$identity"
+  fi
+}
+
 install_config_links() {
   log "Linking XDG config"
   run mkdir -p "$CONFIG_HOME"
 
   local item
-  for item in agents atuin cf-include clangd gh ghostty git herdr jj nvim starship.toml; do
+  for item in agents atuin cf-include clangd gh ghostty git herdr jj nvim starship.toml wezterm; do
     link_path "$REPO_DIR/$item" "$CONFIG_HOME/$item"
   done
 
@@ -218,11 +284,9 @@ install_config_links() {
   fi
 
   log "Linking shared agent config"
-  run mkdir -p "$HOME/.claude" "$HOME/.codex" "$HOME/.omp/agent"
-  link_path "$CONFIG_HOME/agents/AGENTS.md" "$HOME/.claude/CLAUDE.md"
+  run mkdir -p "$HOME/.codex" "$HOME/.omp/agent"
   link_path "$CONFIG_HOME/agents/AGENTS.md" "$HOME/.codex/AGENTS.md"
   link_path "$CONFIG_HOME/agents/AGENTS.md" "$HOME/.omp/agent/AGENTS.md"
-  link_path "$CONFIG_HOME/agents/skills" "$HOME/.claude/skills"
   link_path "$CONFIG_HOME/agents/skills" "$HOME/.codex/skills"
   link_path "$CONFIG_HOME/agents/skills" "$HOME/.omp/agent/skills"
 
@@ -233,6 +297,8 @@ install_config_links() {
 
 install_config_links
 install_brew_packages
+install_wezterm_resurrection
+install_cursor
 install_zinit
 
 log "Done. Restart your terminal or run: exec zsh"

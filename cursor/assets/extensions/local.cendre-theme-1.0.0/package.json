@@ -1,0 +1,27 @@
+{
+  "name": "cendre-theme",
+  "displayName": "Cendre",
+  "description": "A local Cursor port of Aejkatappaja/cendre.",
+  "version": "1.0.0",
+  "publisher": "local",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Themes"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Aejkatappaja/cendre"
+  },
+  "contributes": {
+    "themes": [
+      {
+        "label": "Cendre",
+        "uiTheme": "vs-dark",
+        "path": "./themes/cendre-color-theme.json"
+      }
+    ]
+  }
+}

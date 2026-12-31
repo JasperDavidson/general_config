@@ -1,5 +1,34 @@
 #!/bin/bash
-export PATH="/opt/homebrew/bin:/Users/jasperdavidson/.cargo/bin:$PATH"
-WALL=$(ls ~/wallpapers/*.{jpg,png,jpeg} 2>/dev/null | gshuf -n 1)
-osascript -e "tell application \"Finder\" to set desktop picture to POSIX file \"$WALL\""
-matugen image "$WALL" --source-color-index 0 --config ~/.config/matugen/config.toml
+set -euo pipefail
+
+shopt -s nullglob
+wallpapers=("$HOME"/wallpapers/*.{jpg,jpeg,png})
+
+if ((${#wallpapers[@]} == 0)); then
+	echo "No wallpapers found in $HOME/wallpapers" >&2
+	exit 1
+fi
+
+current=$(/usr/bin/osascript -e 'tell application "System Events" to get picture of first desktop')
+candidates=()
+for wallpaper in "${wallpapers[@]}"; do
+	if [[ "$wallpaper" != "$current" ]]; then
+		candidates+=("$wallpaper")
+	fi
+done
+
+if ((${#candidates[@]} == 0)); then
+	candidates=("${wallpapers[@]}")
+fi
+
+wall=$(/opt/homebrew/bin/gshuf -n 1 -e "${candidates[@]}")
+
+/usr/bin/osascript - "$wall" <<'APPLESCRIPT'
+on run argv
+	tell application "System Events"
+		set picture of every desktop to item 1 of argv
+	end tell
+end run
+APPLESCRIPT
+
+printf 'Set wallpaper: %s\n' "$wall"

@@ -48,6 +48,7 @@ If you notice unrelated dead code, mention it - don't delete it.
 When your changes create orphans:
 
 Remove imports/variables/functions that YOUR changes made unused.
+Delete throwaway scripts and scratch outputs (one-off analysis, probes, plots) as soon as they've served their purpose; keep only what is core to the project.
 Don't remove pre-existing dead code unless asked.
 The test: Every changed line should trace directly to the user's request.
 
@@ -80,7 +81,7 @@ No speculative tool use. No redundant reads.
 - Don't restate my request before acting. Start with the first tool call or question.
 
 # Version control
-- Use `jj` for all version-control operations. Do not run `git` commands.
+- Use `git` for all version-control operations. Do not use `jj`.
 - Never submit, commit, push, or otherwise hand off AI-generated artifacts as
   deliverables. This includes generated docs/notes files such as CONTEXT.md,
   generated PR/issue prose presented as the user's own, etc. Code documentation
