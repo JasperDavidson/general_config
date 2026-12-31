@@ -2,3 +2,16 @@
 .codex/
 .pi/
 .DS_Store
+
+# Personal editor and tool setup. Files a repo already tracks are unaffected;
+# use `git add -f` where one of these really belongs in the repo.
+.nvim.lua
+.nvim/
+.exrc
+.clangd
+.cache/clangd/
+compile_commands.json
+.venv/
+.ruff_cache/
+.claude/settings.local.json
+CLAUDE.local.md

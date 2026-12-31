@@ -1,0 +1,10 @@
+{
+  "name": "nvim-snippets",
+  "description": "Verilog/SystemVerilog snippets copied from HRT's vscode-slang extension (clients/vscode/languages in hudson-trading/slang-server, MIT)",
+  "contributes": {
+    "snippets": [
+      { "language": ["verilog", "systemverilog"], "path": "./verilog.json" },
+      { "language": "systemverilog", "path": "./systemverilog.json" }
+    ]
+  }
+}

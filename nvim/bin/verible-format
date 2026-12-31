@@ -1,0 +1,211 @@
+#!/usr/bin/env python3
+
+import re
+import subprocess
+import textwrap
+import sys
+
+MODULE_START = re.compile(r"^\s*(?:extern\s+)?module\b")
+PORT_DIRECTION = re.compile(r"^\s*(?:input|output|inout|ref)\b")
+BARE_PORT = re.compile(
+    r"^(?:\\\S+|[A-Za-z_$][A-Za-z0-9_$]*)(?:\s*\[[^\]\n]+\])*\s*,?$"
+)
+
+DEFAULT_COLUMN_LIMIT = 80
+
+
+def column_limit(args: list[str]) -> int:
+    for index, arg in enumerate(args):
+        if arg.startswith("--column_limit="):
+            return int(arg.split("=", 1)[1])
+        if arg == "--column_limit" and index + 1 < len(args):
+            return int(args[index + 1])
+    return DEFAULT_COLUMN_LIMIT
+
+
+def inline_marker(source: str) -> str:
+    stem = "__VERIBLE_FORMAT_INLINE_BOUNDARY__"
+    while f"/*{stem}*/" in source:
+        stem += "_"
+    return f"/*{stem}*/"
+
+
+def mark_inline_statement_boundaries(source: str, marker: str) -> str:
+    result: list[str] = []
+    in_block_comment = False
+
+    for line in source.splitlines(keepends=True):
+        semicolons: list[int] = []
+        last_code = -1
+        in_string = False
+        paren_depth = 0
+        index = 0
+
+        while index < len(line):
+            if in_block_comment:
+                if line.startswith("*/", index):
+                    in_block_comment = False
+                    index += 2
+                else:
+                    index += 1
+                continue
+
+            if in_string:
+                last_code = index
+                if line[index] == "\\" and index + 1 < len(line):
+                    index += 2
+                else:
+                    if line[index] == '"':
+                        in_string = False
+                    index += 1
+                continue
+
+            if line.startswith("//", index):
+                break
+            if line.startswith("/*", index):
+                in_block_comment = True
+                index += 2
+                continue
+
+            char = line[index]
+            if char == '"':
+                in_string = True
+                last_code = index
+            elif not char.isspace():
+                last_code = index
+                if char == "(":
+                    paren_depth += 1
+                elif char == ")":
+                    paren_depth = max(0, paren_depth - 1)
+                elif char == ";" and paren_depth == 0:
+                    semicolons.append(index)
+            index += 1
+
+        marked = line
+        for semicolon in reversed(semicolons):
+            if semicolon < last_code:
+                marked = marked[: semicolon + 1] + " " + marker + marked[semicolon + 1 :]
+        result.append(marked)
+
+    return "".join(result)
+
+
+def join_inline_statements(formatted: str, marker: str, limit: int) -> str:
+    lines = formatted.splitlines()
+    result: list[str] = []
+    join_with_previous = False
+
+    for line in lines:
+        marker_position = line.rfind(marker)
+        joins_next = (
+            marker_position >= 0
+            and not line[marker_position + len(marker) :].strip()
+        )
+        clean_line = line.replace(marker, "").rstrip()
+
+        if join_with_previous and result:
+            joined = result[-1].rstrip() + " " + clean_line.lstrip()
+            if len(joined) <= limit:
+                result[-1] = joined
+            else:
+                result.append(clean_line)
+        else:
+            result.append(clean_line)
+
+        join_with_previous = joins_next
+
+    trailing_newline = "\n" if formatted.endswith("\n") else ""
+    return "\n".join(result) + trailing_newline
+
+
+def collapse_port_groups(source: str, limit: int) -> str:
+    lines = source.splitlines()
+    result: list[str] = []
+    in_module_header = False
+    active_group: int | None = None
+
+    for line in lines:
+        code = line.split("//", 1)[0].rstrip()
+        stripped = code.strip()
+
+        if not in_module_header and MODULE_START.match(code):
+            in_module_header = True
+
+        if in_module_header and PORT_DIRECTION.match(code):
+            result.append(line)
+            active_group = len(result) - 1
+        elif in_module_header and active_group is not None and BARE_PORT.fullmatch(stripped):
+            collapsed = result[active_group].rstrip() + " " + stripped
+            if len(collapsed) <= limit:
+                result[active_group] = collapsed
+            else:
+                result.append(line)
+                active_group = len(result) - 1
+        else:
+            result.append(line)
+            if stripped and not stripped.startswith("//"):
+                active_group = None
+
+        if in_module_header and stripped.endswith(";"):
+            in_module_header = False
+            active_group = None
+
+    trailing_newline = "\n" if source.endswith("\n") else ""
+    return "\n".join(result) + trailing_newline
+
+
+def wrap_line_comments(source: str, limit: int) -> str:
+    result: list[str] = []
+
+    for line in source.splitlines():
+        match = re.fullmatch(r"(\s*//[/!]?)([ \t]*)(.*)", line)
+        if not match or len(line) <= limit:
+            result.append(line)
+            continue
+
+        leader, spacing, body = match.groups()
+        prefix = leader + (spacing or " ")
+        if not body or len(prefix) >= limit:
+            result.append(line)
+            continue
+
+        result.extend(
+            textwrap.wrap(
+                body,
+                width=limit,
+                initial_indent=prefix,
+                subsequent_indent=prefix,
+                break_long_words=False,
+                break_on_hyphens=False,
+            )
+        )
+
+    trailing_newline = "\n" if source.endswith("\n") else ""
+    return "\n".join(result) + trailing_newline
+
+
+def main() -> int:
+    source = sys.stdin.buffer.read().decode("utf-8")
+    marker = inline_marker(source)
+    marked_source = mark_inline_statement_boundaries(source, marker)
+    completed = subprocess.run(
+        ["verible-verilog-format", *sys.argv[1:]],
+        input=marked_source.encode("utf-8"),
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+    )
+    sys.stderr.buffer.write(completed.stderr)
+
+    if completed.returncode != 0:
+        sys.stdout.buffer.write(completed.stdout)
+        return completed.returncode
+
+    formatted = completed.stdout.decode("utf-8")
+    formatted = join_inline_statements(formatted, marker, column_limit(sys.argv[1:]))
+    formatted = collapse_port_groups(formatted, column_limit(sys.argv[1:]))
+    sys.stdout.write(wrap_line_comments(formatted, column_limit(sys.argv[1:])))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

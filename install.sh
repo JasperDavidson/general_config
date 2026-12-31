@@ -212,6 +212,10 @@ install_config_links() {
   log "Linking Git compatibility files"
   link_path "$CONFIG_HOME/git/config" "$HOME/.gitconfig"
   link_path "$CONFIG_HOME/git/ignore" "$HOME/.gitignore_global"
+  if [[ "$(uname -s)" == "Darwin" ]]; then
+    # clangd ignores XDG_CONFIG_HOME on macOS
+    link_path "$CONFIG_HOME/clangd/config.yaml" "$HOME/Library/Preferences/clangd/config.yaml"
+  fi
 
   log "Linking shared agent config"
   run mkdir -p "$HOME/.claude" "$HOME/.codex" "$HOME/.omp/agent"

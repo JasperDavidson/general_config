@@ -32,17 +32,29 @@ vim.o.confirm = true
 -- Save undo history
 vim.o.undofile = true
 
+-- Disable swap files
+vim.opt.swapfile = false
+
 -- They call me verstappen
 vim.opt.timeoutlen = 0 -- Adjust this to your preference
 
 -- Filetype extension
 vim.filetype.add({
 	extension = {
+		c0 = "c0",
+		c1 = "c0",
+		h0 = "c0",
+		h1 = "c0",
 		h = "c",
 		hpp = "cpp",
 		tpp = "cpp",
 		metal = "cpp",
 		mm = "cpp",
+		cu = "cuda",
+		cuh = "cuda",
+		sve = "systemverilog",
+		vh = "verilog",
+		bril = "bril",
 	},
 })
 
@@ -70,8 +82,10 @@ local indent_settings = {
 
 -- Enable true colors
 vim.o.termguicolors = true
+vim.o.exrc = true -- load per-project .nvim.lua (asks to :trust on first use)
 
 require("core.autocmds")
 require("core.andrew-sync")
+require("core.drive-sync")
 require("lsp.lsp-setup")
 require("core.keymaps")

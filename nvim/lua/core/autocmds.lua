@@ -3,12 +3,16 @@ local indent_settings = {
 	lua = { shiftwidth = 2, softtabstop = 2, tabstop = 2, expandtab = true },
 	nix = { shiftwidth = 2, softtabstop = 2, tabstop = 2, expandtab = true },
 	wgsl = { shiftwidth = 2, softtabstop = 2, tabstop = 2, expandtab = true },
-	c0 = { shiftwidth = 2, softtabstop = 2, tabstop = 2, expandtab = true },
+	c0 = { shiftwidth = 2, softtabstop = 2, tabstop = 2, expandtab = true, cindent = true },
+	bril = { shiftwidth = 2, softtabstop = 2, tabstop = 2, expandtab = true },
+	systemverilog = { shiftwidth = 2, softtabstop = 2, tabstop = 2, textwidth = 80, expandtab = true },
+	verilog = { shiftwidth = 2, softtabstop = 2, tabstop = 2, textwidth = 80, expandtab = true },
 
 	-- Four space languages
 	python = { shiftwidth = 4, softtabstop = 4, expandtab = true },
 	c = { shiftwidth = 4, softtabstop = 4, expandtab = true },
 	cpp = { shiftwidth = 4, softtabstop = 4, expandtab = true },
+	cuda = { shiftwidth = 4, softtabstop = 4, tabstop = 4, expandtab = true, cindent = true },
 
 	-- Languages with real tabs
 	make = { shiftwidth = 4, softtabstop = 4, expandtab = false },
@@ -40,33 +44,30 @@ vim.api.nvim_create_autocmd("TextYankPost", {
 	end,
 })
 
--- Changing RGB color by a percentage
---local function rgb_percent_change(hex_color)
---	local adj_red = math.floor(((hex_color >> 16) & 0xFF) * 0.5)
---	local adj_green = math.floor(((hex_color >> 8) & 0xFF) * 0.5)
---	local adj_blue = math.floor((hex_color & 0xFF) * 0.5)
---
---	return (adj_red << 16) | (adj_green << 8) | adj_blue
---end
+local explorer_quit_pending = false
 
--- Load colorscheme colors for buffers
-vim.api.nvim_create_autocmd("ColorScheme", {
-	desc = "Set picker backgrounds to match the current theme color",
+vim.api.nvim_create_autocmd("QuitPre", {
+	desc = "Quit instead of restoring a file behind the explorer",
+	group = vim.api.nvim_create_augroup("quit-last-explorer", { clear = true }),
 	callback = function()
-		-- Get the theme's default background integer
-		local normal_hl = vim.api.nvim_get_hl(0, { name = "Normal" })
-		local bg_color = normal_hl and normal_hl.bg
-
-		-- Fallback to black only if the theme has a transparent or missing background
-		local final_bg = "#080808"
-		if bg_color then
-			final_bg = string.format("#%06X", bg_color)
+		if explorer_quit_pending or not Snacks or #Snacks.picker.get({ source = "explorer" }) == 0 then
+			return
 		end
 
-		-- Set snacks picker and floating elements to the actual theme color
-		vim.api.nvim_set_hl(0, "SnacksPicker", { bg = final_bg })
-		vim.api.nvim_set_hl(0, "SnacksPickerBorder", { fg = "#444444", bg = final_bg })
-		vim.api.nvim_set_hl(0, "NormalFloat", { bg = final_bg })
-		vim.api.nvim_set_hl(0, "FloatBorder", { bg = final_bg, fg = "#444444" })
+		for _, win in ipairs(vim.api.nvim_list_wins()) do
+			local buf = vim.api.nvim_win_get_buf(win)
+			if not vim.bo[buf].filetype:match("^snacks_") then
+				return
+			end
+		end
+
+		explorer_quit_pending = true
+		vim.schedule(function()
+			local ok, err = pcall(vim.cmd.quitall)
+			explorer_quit_pending = false
+			if not ok then
+				vim.notify(err, vim.log.levels.ERROR)
+			end
+		end)
 	end,
 })
