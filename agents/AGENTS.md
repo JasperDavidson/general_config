@@ -81,7 +81,6 @@ No speculative tool use. No redundant reads.
 - Don't restate my request before acting. Start with the first tool call or question.
 
 # Version control
-- Use `git` for all version-control operations. Do not use `jj`.
 - Never submit, commit, push, or otherwise hand off AI-generated artifacts as
   deliverables. This includes generated docs/notes files such as CONTEXT.md,
   generated PR/issue prose presented as the user's own, etc. Code documentation
