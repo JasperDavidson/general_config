@@ -1,3 +1,31 @@
+# User config beats project .clangd, so skip projects that pin their own -std.
+If:
+  PathExclude: ['.*/spacex-tech-test-oct2026/.*', '.*/code/Mooncake/.*']
 CompileFlags:
   Add:
     - -std=c++26
+---
+If:
+  PathMatch: '.*\.(cu|cuh)$'
+  PathExclude: '.*/code/Mooncake/.*'
+CompileFlags:
+  Remove:
+    - -std=*
+  Add:
+    - -std=c++17
+---
+If:
+  PathMatch: '.*\.(cu|cuh)$'
+CompileFlags:
+  Add:
+    - -xcuda
+    - --cuda-host-only
+    - --cuda-path=/Users/jasperdavidson/.local/share/cuda-runtime/nvidia/cuda_nvcc
+    - -Wno-unknown-cuda-version
+    - -nocudalib
+    - -I/Users/jasperdavidson/.local/share/cuda-runtime/runtime/nvidia/cuda_runtime/include
+    - -I/Users/jasperdavidson/.local/share/cuda-runtime/nvidia/cuda_nvcc/include
+    - -I/Users/jasperdavidson/.local/share/cuda-runtime/curand/nvidia/curand/include
+    - -I/Users/jasperdavidson/.local/share/cuda-runtime/cccl/nvidia/cuda_cccl/include
+    - -include
+    - /Users/jasperdavidson/.config/clangd/cuda_compat.h
