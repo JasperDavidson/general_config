@@ -12,12 +12,9 @@ zsh/.zcompcache/
 zsh/.zsh_sessions/
 zsh/.zshrc.local
 
-# herdr runtime logs
-herdr/*.log
-
-# Herdr runtime state
-herdr/release-notes.json
-herdr/session.json
+# No longer used
+herdr/
+zellij/
 
 # System-managed agent skills
 agents/skills/.system/
